@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Bar-Stock &amp; Sheet Nesting Optimizer · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for sawing, laser, waterjet and press shops: a 1D bar-cutting solver and a 2D rectangular sheet-nesting solver that lay out the day's parts to minimise scrap, keep usable offcuts apart, and report material cost per part.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Bar &amp; Sheet Nesting <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Manufacturing · India and the Philippines</p>
+    <h1>Bar-stock and sheet nesting optimizer</h1>
+    <p class="lede">Material is usually the largest cost on a fabrication job, and a cut plan worked out on the back of a drawing leaves offcuts nobody planned for. List what is in the rack and what has to be cut today; this lays the parts out on bars and on sheets to leave as little scrap as it can find, keeps usable offcuts apart from scrap, and tells you what each part costs in material.</p>
+    <div class="who">
+      <span class="pill">Sawing, laser, waterjet, plasma and press shops</span>
+      <span class="pill reg">No regulation applies · prices are yours</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>It is two solvers behind one small local web page.</p>
+    <p><strong>Bar cutting, in one dimension.</strong> You list the bar, tube, angle or extrusion lengths you could cut from — full 6 m bars, the 2.4 m remnant leaning in the corner, whatever is there, each with a price and how many you have — and the day's parts with their lengths and quantities. The tool works out which parts to cut from which bars, how many bars to cut the same way, and where each cut falls. It accounts for the saw kerf on every cut, the squaring trim off the end of every bar, and the difference between an offcut long enough to go back in the rack and one that goes in the scrap bin.</p>
+    <p><strong>Sheet nesting, in two dimensions.</strong> The same idea for rectangular parts on plate and sheet: sheet sizes with prices and quantities, parts with width, height and quantity, a gap between parts for the kerf or the beam, a clear margin round the sheet edge, and, per part, whether it may be turned 90 degrees or must follow the grain, brushing or rolling direction.</p>
+    <p><strong>Material cost per part.</strong> Every plan ends with what each part costs in material. A bar's price, less the value of any offcut that goes back in the rack, is shared over the parts cut from it in proportion to their length; a sheet's, over its parts by area. Scrap and kerf are therefore paid for by the parts that caused them, and the column adds up exactly to the plan's net material cost — to the paisa or the centavo.</p>
+    <p>The cut list downloads as a CSV the operator can work down, and the plan prints.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small job shops in <strong>India</strong> and the <strong>Philippines</strong> that cut parts from stock: gate and grille fabricators, furniture frame makers, sawing and bar-cutting service centres, laser, plasma and waterjet job shops, sheet-metal and press shops cutting blanks. The shops where the person planning the cuts is also quoting the job and running the machine.</p>
+
+    <h2>How it lays things out</h2>
+    <h3>Bars</h3>
+    <p>The bar problem is the classic <em>cutting-stock problem</em>. The tool runs three strategies on every job and keeps the plan that cuts the most pieces, then costs the least net of offcut credit, then uses the fewest bars, then leaves the least scrap:</p>
+    <ul>
+      <li><strong>Best-fill patterns.</strong> For each stock length still in the rack it solves, exactly, which combination of the remaining parts fills that bar most completely (a bounded subset-sum, solved by dynamic programming to the millimetre). It takes the stock and combination with the lowest price per millimetre of parts, cuts as many identical bars that way as the quantities allow, and repeats.</li>
+      <li><strong>First fit decreasing</strong> and <strong>best fit decreasing</strong>, the standard bin-packing rules, each followed by swapping every bar down to the cheapest stock still in the rack that holds what was put on it.</li>
+    </ul>
+    <p>When there is only one stock length the plan also states the fewest bars any plan could possibly use, so you can see how close it came. On a test set of 150 small random jobs checked against an exhaustive search, the plan matched the proven minimum every time — but on large jobs it is a heuristic, not a proof.</p>
+    <p><strong>Kerf.</strong> A bar cut into <em>n</em> pieces needs <em>n</em> cuts, unless the pieces fill it exactly, when the last piece ends at the end of the bar and <em>n</em>−1 cuts do. If what is left after the last piece is thinner than one kerf, the last cut turns it to swarf. The tool gets each of those cases right, and every pattern accounts for its bar to the millimetre: parts + kerf + trim + offcut = bar length.</p>
+
+    <h3>Sheets</h3>
+    <p>Sheet nesting uses the <em>maximal rectangles</em> method: it keeps every maximal free rectangle on the sheet, overlapping, so a part is tried against all the space there is rather than one arbitrary split of it. Sheet by sheet, it tries every stock size on hand against four part orders and three placement rules and keeps the sheet that buys the most part area for its price, then moves on with what is left. The largest uncut rectangle whose shorter side reaches your threshold is reported as an offcut to keep, with its position, and credited back.</p>
+    <p>Layouts are not restricted to guillotine cuts. That suits laser, plasma, waterjet and punching; if you cut on a shear or a panel saw, check that each layout can be reached with edge-to-edge cuts.</p>
+
+    <h2>Worked example</h2>
+    <p>The example that ships with the tool is a fabrication shop's day: gate frames from 40×40×2 mild-steel square tube, and brackets from 2 mm sheet. <strong>The prices are made up for the example</strong>; type in your own supplier's.</p>
+    <pre>Bar stock   MS square tube 40x40x2, 6 m      6000 mm  as many as needed  ₹1,450.00
+            Same tube, 2.4 m remnant          2400 mm  2 in the rack      ₹580.00
+Parts       Gate stile 1800 × 4 · Gate rail 1150 × 6 · Picket 950 × 12 · Diagonal brace 620 × 4
+Saw         kerf 2 mm · end trim 5 mm · keep offcuts from 600 mm
+
+2 × Same tube, 2.4 m remnant   Gate rail 1150 · Diagonal brace 620 · Diagonal brace 620
+                               offcut 0 mm (the last cut takes the 1 mm left)
+2 × 6 m tube                   Gate rail 1150 · Picket 950 × 5        offcut  83 mm scrap
+1 × 6 m tube                   Gate stile 1800 × 2 · Gate rail 1150 × 2   offcut  87 mm scrap
+1 × 6 m tube                   Gate stile 1800 × 2 · Picket 950 × 2   offcut 487 mm scrap
+
+6 bars (both remnants used up) · yield into parts 97.15% · net material ₹6,960.00
+Material each: Gate stile ₹458.46 · Gate rail ₹281.45 · Picket ₹236.30 · Diagonal brace ₹150.46</pre>
+    <p>The two remnants in the corner get used first — they fill almost exactly with a rail and two braces — instead of a fresh bar being opened for the short parts.</p>
+    <pre>Sheets      MS sheet 2 mm, 2500x1250   as many as needed  ₹4,800.00
+            MS sheet 2 mm, 1250x1250   2 in stock         ₹2,500.00
+Parts       Base plate 300×200 × 16 · Gusset 150×150 × 24
+            Side panel 900×450 × 4 (not turned) · Cover 600×400 × 3
+Cutter      gap 3 mm · edge margin 10 mm · keep offcuts from 250 mm
+
+1 × 2500x1250   17 parts   yield 91.68%
+1 × 1250x1250   30 parts   yield 62.40%   offcut kept 568 × 568 mm, credit ₹516.20
+
+2 sheets · yield 81.92% · net material ₹6,783.80 after the offcut credit
+Material each: Base plate ₹111.30 · Gusset ₹45.11 · Side panel ₹678.54 · Cover ₹402.10</pre>
+    <p>The leftover brackets go on the half sheet rather than a second full one, because that buys the part area more cheaply, and the corner it leaves is big enough to keep.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o bar-stock-sheet-nesting-optimizer .
+./bar-stock-sheet-nesting-optimizer
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./bar-stock-sheet-nesting-optimizer -addr 127.0.0.1:8137 -data ~/cutting-job.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>. Under <strong>Data &amp; settings</strong>, <em>Load the worked example</em> fills in the job above.</p>
+    <p>Part lists can be pasted from a spreadsheet — <code>name,length_mm,qty</code> for bars, <code>name,width_mm,height_mm,qty,rotate</code> for sheets. A bad row is skipped with a warning naming its line, rather than refusing the whole list.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file, at the path given by <code>-data</code>: the stock lists, the part lists, the settings and the currency. It is written with owner-only permissions and atomically — to a temporary file, then renamed into place — so an interrupted write cannot corrupt what you had. The tool makes <strong>no outbound network call of any kind</strong>: no account, no telemetry, no update check, no third-party script or font.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Exact best-fill patterns</h3><p>Each bar pattern is the best fill of that stock length from what is left, solved exactly to the millimetre, and repeated as often as the quantities allow.</p></div>
+      <div class="feat"><h3>Mixed stock and remnants</h3><p>Several stock lengths or sheet sizes at once, each with its own price and quantity in the rack, so the offcuts from last week get used before a new bar is opened.</p></div>
+      <div class="feat"><h3>Kerf, trim, gap and margin</h3><p>The blade, wire or beam width on every cut; the squaring trim off every bar; the gap between nested parts and the clear edge round a sheet.</p></div>
+      <div class="feat"><h3>Offcuts kept, not scrapped</h3><p>Set the shortest offcut worth keeping. Anything longer goes back in the rack, is shown in green, and its share of the price is credited rather than charged to the job.</p></div>
+      <div class="feat"><h3>Grain direction</h3><p>Each sheet part may be turned 90 degrees or held to the sheet's grain, brushing or rolling direction.</p></div>
+      <div class="feat"><h3>Material cost per part</h3><p>Exact to the minor unit, with scrap and kerf charged to the parts that caused them. Ready to drop into a quote.</p></div>
+      <div class="feat"><h3>Cut list out, part list in</h3><p>The plan downloads as a CSV cut list; part lists paste in from a spreadsheet. Names that look like formulas are neutralised on the way out.</p></div>
+      <div class="feat"><h3>Says what it could not cut</h3><p>A part longer than any bar, a part that fits no sheet with rotation off, a rack that runs out — each is named with the reason, never silently dropped.</p></div>
+    </div>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p><strong>No regulation governs cut planning, and this tool cites none.</strong> Every number in it is yours: stock lengths, prices, kerf, trim, gap, margin and the offcut threshold. It ships no material prices, no kerf table and no density table. Measure your own kerf — it varies with the machine, the blade or nozzle and its wear.</p>
+      <p>The layouts are found by heuristics. They are strong ones, and the bar solver is checked against exhaustive search on small jobs, but neither solver proves its answer is the best possible on a large job.</p>
+      <p>It nests <strong>rectangles only</strong> — not true-shape or irregular parts, not common-line cutting — and does not restrict sheet layouts to guillotine cuts. It does not generate machine code (G-code, DXF) or drive a machine. Prices are taken as you type them: it adds no GST or VAT and does not convert a price per kilogram into a price per bar. Check the cut list before you cut.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

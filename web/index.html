@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Bar-Stock &amp; Sheet Nesting Optimizer · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Bar &amp; Sheet Nesting <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your job is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Manufacturing · India and the Philippines</p>
+    <h1>Cut the day's parts from the fewest bars and sheets</h1>
+    <p class="lede">List what is in the rack and what has to be cut today. The tool lays the parts out on bar stock and on sheet to leave as little scrap as it can find, keeps usable offcuts apart from scrap, and tells you what each part costs in material.</p>
+    <div class="who">
+      <span class="pill">Sawing, laser, waterjet, plasma and press shops</span>
+      <span class="pill reg">No regulation applies · prices are yours</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="bars" aria-pressed="true">Bar cutting (1D)</button>
+    <button type="button" data-tab="sheets" aria-pressed="false">Sheet nesting (2D)</button>
+    <button type="button" data-tab="data" aria-pressed="false">Data &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ===================== bars ===================== -->
+  <section class="panel" data-panel="bars">
+    <div class="cols calc">
+      <div>
+        <section class="card">
+          <h2>Stock in the rack</h2>
+          <p class="hint">Every length you could cut from, including remnants. Quantity 0 means you can buy as many as needed.</p>
+          <div class="scroll"><table class="grid" id="bar-stock">
+            <thead><tr><th>Stock</th><th class="num">Length mm</th><th class="num">Qty</th><th class="num">Price per bar</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <button class="btn ghost small" type="button" data-add="bar-stock">+ Add stock</button>
+        </section>
+
+        <section class="card">
+          <h2>Today's parts</h2>
+          <div class="scroll"><table class="grid" id="bar-parts">
+            <thead><tr><th>Part</th><th class="num">Length mm</th><th class="num">Qty</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <button class="btn ghost small" type="button" data-add="bar-parts">+ Add part</button>
+          <details class="paste">
+            <summary>Paste a list from a spreadsheet</summary>
+            <p class="hint">One part per line: <code>name,length_mm,qty</code>. A header line is skipped.</p>
+            <textarea id="bar-paste" rows="5" spellcheck="false" aria-label="Bar parts as CSV"></textarea>
+            <div class="btnrow">
+              <button class="btn ghost" type="button" data-import="bars" data-mode="replace">Replace the list</button>
+              <button class="btn ghost" type="button" data-import="bars" data-mode="append">Add to the list</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <h2>Saw settings</h2>
+          <div class="row3">
+            <div class="field"><label for="bar-kerf">Kerf <span class="hint">mm per cut</span></label><input type="number" id="bar-kerf" min="0" max="50" step="1"></div>
+            <div class="field"><label for="bar-trim">End trim <span class="hint">mm off each bar</span></label><input type="number" id="bar-trim" min="0" step="1"></div>
+            <div class="field"><label for="bar-rem">Keep offcuts from <span class="hint">mm; 0 = all scrap</span></label><input type="number" id="bar-rem" min="0" step="1"></div>
+          </div>
+          <div class="btnrow"><button class="btn primary" type="button" id="bar-solve">Lay out the bars</button></div>
+        </section>
+      </div>
+
+      <div class="sticky">
+        <section class="card" id="bar-result">
+          <h2>Cutting plan</h2>
+          <p class="empty">Add stock and parts, then lay out the bars.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== sheets ===================== -->
+  <section class="panel" data-panel="sheets" hidden>
+    <div class="cols calc">
+      <div>
+        <section class="card">
+          <h2>Sheets in stock</h2>
+          <p class="hint">Width × height in mm. Quantity 0 means you can buy as many as needed.</p>
+          <div class="scroll"><table class="grid" id="sheet-stock">
+            <thead><tr><th>Sheet</th><th class="num">W mm</th><th class="num">H mm</th><th class="num">Qty</th><th class="num">Price per sheet</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <button class="btn ghost small" type="button" data-add="sheet-stock">+ Add sheet</button>
+        </section>
+
+        <section class="card">
+          <h2>Today's parts</h2>
+          <p class="hint">Untick <em>turn</em> for a part that must follow the grain, brushing or rolling direction.</p>
+          <div class="scroll"><table class="grid" id="sheet-parts">
+            <thead><tr><th>Part</th><th class="num">W mm</th><th class="num">H mm</th><th class="num">Qty</th><th>Turn</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <button class="btn ghost small" type="button" data-add="sheet-parts">+ Add part</button>
+          <details class="paste">
+            <summary>Paste a list from a spreadsheet</summary>
+            <p class="hint">One part per line: <code>name,width_mm,height_mm,qty,rotate</code> where rotate is yes or no.</p>
+            <textarea id="sheet-paste" rows="5" spellcheck="false" aria-label="Sheet parts as CSV"></textarea>
+            <div class="btnrow">
+              <button class="btn ghost" type="button" data-import="sheets" data-mode="replace">Replace the list</button>
+              <button class="btn ghost" type="button" data-import="sheets" data-mode="append">Add to the list</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <h2>Cutter settings</h2>
+          <div class="row3">
+            <div class="field"><label for="sheet-gap">Gap <span class="hint">mm between parts</span></label><input type="number" id="sheet-gap" min="0" max="50" step="1"></div>
+            <div class="field"><label for="sheet-margin">Edge margin <span class="hint">mm</span></label><input type="number" id="sheet-margin" min="0" step="1"></div>
+            <div class="field"><label for="sheet-rem">Keep offcuts from <span class="hint">mm shorter side</span></label><input type="number" id="sheet-rem" min="0" step="1"></div>
+          </div>
+          <div class="btnrow"><button class="btn primary" type="button" id="sheet-solve">Nest the sheets</button></div>
+        </section>
+      </div>
+
+      <div class="sticky">
+        <section class="card" id="sheet-result">
+          <h2>Nesting plan</h2>
+          <p class="empty">Add sheets and parts, then nest them.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== data ===================== -->
+  <section class="panel" data-panel="data" hidden>
+    <section class="card">
+      <h2>Data &amp; settings</h2>
+      <div class="field">
+        <label for="currency">Currency <span class="hint">only changes the symbol; prices are what you type</span></label>
+        <select id="currency"><option value="INR">Indian rupee (₹)</option><option value="PHP">Philippine peso (₱)</option></select>
+      </div>
+      <p class="hint">Your job is saved to <code id="data-path"></code> each time you lay out a plan. Back it up by copying that one file.</p>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="load-example">Load the worked example</button>
+      </div>
+      <p class="hint">The worked example replaces both part lists and both stock lists with a fabrication shop's day of gate frames and brackets. Its prices are made up for the example.</p>
+      <div class="note">
+        <p>The layouts are found by heuristics — strong ones, but not a proof that nothing better exists. Check the cut list before you cut, and measure your own kerf: blade, wire and beam widths vary with the machine and its wear.</p>
+      </div>
+    </section>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your job stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

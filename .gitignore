@@ -1,0 +1,16 @@
+# the built binary
+/bar-stock-sheet-nesting-optimizer
+/bar-stock-sheet-nesting-optimizer.exe
+
+# the job file holds the shop's prices and customers' part lists; never commit it
+*-data.json
+*-data.json.tmp-*
+bar-cut-list.csv
+sheet-cut-list.csv
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
